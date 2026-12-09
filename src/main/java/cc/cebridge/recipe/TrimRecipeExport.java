@@ -1,7 +1,5 @@
 package cc.cebridge.recipe;
 
-import cc.cebridge.compat.CraftEngineCompat;
-
 import com.google.gson.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -19,7 +17,7 @@ final class TrimRecipeExport {
     private record Choice(String id,Item item,String encoded) {}
     private TrimRecipeExport() {}
     static List<JsonObject> convert(CustomSmithingTrimRecipe recipe) {
-        return convert(recipe,item->Base64.getEncoder().encodeToString(ItemStackUtils.getBukkitStack(item).serializeAsBytes()));
+        return convert(recipe,item->Base64.getEncoder().encodeToString(cc.cebridge.client.CatalogStackCodec.encode(ItemStackUtils.getBukkitStack(item))));
     }
     static List<JsonObject> convert(CustomSmithingTrimRecipe recipe,Function<Item,String> encode) {
         return convert(recipe,encode,input->recipe.assemble(input,ItemBuildContext.empty()));
@@ -48,9 +46,9 @@ final class TrimRecipeExport {
         if(ingredient.items().size()>256) throw new IllegalArgumentException("Trim ingredient exceeds 256 choices");
         var result=new ArrayList<Choice>();
         for(var key:ingredient.items()) {
-            var item=CraftEngineCompat.buildItem(key.key(),ItemBuildContext.empty());
+            var item=Item.byId(key.key(),ItemBuildContext.empty());
             if(item==null || item.isEmpty()) throw new IllegalArgumentException("Missing trim ingredient "+key);
-            item=CraftEngineCompat.applyPredicateLooks(ingredient, item).count(ingredient.count());
+            item=ingredient.applyPredicateLooks(item).count(ingredient.count());
             result.add(new Choice(key.toString(),item,encode.apply(item)));
         }
         return result;

@@ -17,12 +17,12 @@ repositories {
 }
 
 // 用显式参数复现各服务端 / CE 版本的编译，避免在发布时只改版本声明。
-val paperApiVersion = providers.gradleProperty("paperApiVersion").orElse("1.20-R0.1-SNAPSHOT")
-val craftEngineVersion = providers.gradleProperty("craftEngineVersion").orElse("26.7")
-val targetJava = providers.gradleProperty("targetJava").orElse("17").map(String::toInt)
+val paperApiVersion = providers.gradleProperty("paperApiVersion").orElse("26.1.2.build.74-stable")
+val craftEngineVersion = providers.gradleProperty("craftEngineVersion").orElse("26.9.1")
+val targetJava = providers.gradleProperty("targetJava").orElse("21").map(String::toInt)
 
 dependencies {
-    // 最低 Paper API 编译，避免无意引入较新服务端方法。
+    // 使用与当前源码匹配的 Paper API 编译。
     compileOnly("io.papermc.paper:paper-api:${paperApiVersion.get()}")
     // CraftEngine 官方 Maven 仓库（compileOnly，运行时由服务器上的 CraftEngine 提供）
     compileOnly("net.momirealms:craft-engine-core:${craftEngineVersion.get()}")
@@ -44,7 +44,7 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     // 工具链使用 JDK 25；生产字节码由 targetJava 单独控制。
-    // 生产类保持 Java 17 字节码，测试使用 JDK 25 的测试依赖与集合 API。
+    // 生产类保持 Java 21 字节码，测试使用 JDK 25 的测试依赖与集合 API。
     options.release.set(if (name == "compileTestJava") 25 else targetJava.get())
 }
 
@@ -73,7 +73,7 @@ tasks.test {
 }
 
 
-// API JVM requirement is independent from Java 17 output bytecode.
+// API JVM requirement is independent from Java 21 output bytecode.
 configurations.compileClasspath {
     attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
 }

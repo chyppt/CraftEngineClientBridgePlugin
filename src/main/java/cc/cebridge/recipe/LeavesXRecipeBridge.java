@@ -20,7 +20,7 @@ public final class LeavesXRecipeBridge implements Listener {
     public LeavesXRecipeBridge(CraftEngineBridgePlugin plugin) {
         this.plugin = plugin;
         this.hooks = LeavesXRecipeHooks.discover(plugin.getServer().getClass().getClassLoader(),
-                plugin.getServer().getMinecraftVersion());
+                CraftEngineBridgePlugin.minecraftVersion());
         this.spi = new LeavesXRecipeSpi(plugin);
         this.spi.discoverAndRegister();
     }
@@ -39,10 +39,11 @@ public final class LeavesXRecipeBridge implements Listener {
         if (!plugin.isEnabled()) return;
         if (rebuildItems) rebuildRegistry.set(true);
         if (!queued.compareAndSet(false, true)) return;
-        cc.cebridge.compat.Schedulers.global().runDelayed(plugin, task -> {
+        plugin.runGlobalLater(() -> {
             queued.set(false);
             if (rebuildRegistry.getAndSet(false)) {
                 plugin.registry().rebuild();
+                plugin.carriers().invalidateViewedBlocks();
             }
             if (!plugin.settings().leavesXRecipeSync()) { spi.unregister(); return; }
             if (spi.registered() || spi.discoverAndRegister()) {

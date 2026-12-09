@@ -1,7 +1,5 @@
 package cc.cebridge.recipe;
 
-import cc.cebridge.compat.CraftEngineCompat;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.momirealms.craftengine.bukkit.api.CraftEngineItems;
@@ -35,7 +33,7 @@ public final class RecipeSnapshotBuilder {
     public static Result buildForLeavesX() { return build(true); }
 
     static boolean includeRecipe(Key originalId, boolean leavesX) {
-        return !leavesX || !originalId.namespace().equals("minecraft");
+        return !leavesX || !originalId.isMinecraftNamespace();
     }
 
     private static Result build(boolean leavesX) {
@@ -174,11 +172,11 @@ public final class RecipeSnapshotBuilder {
             throw new IllegalArgumentException("Unsupported ingredient choice count");
         }
         JsonArray choices = new JsonArray();
-        slot.addProperty("exactInput", ingredient.hasCustomItem() || CraftEngineCompat.hasPredicate(ingredient) || ingredient.count() != 1);
+        slot.addProperty("exactInput", ingredient.hasCustomItem() || ingredient.predicate() != null || ingredient.count() != 1);
         for (UniqueKey key : ingredient.items()) {
-            net.momirealms.craftengine.core.item.Item built = CraftEngineCompat.buildItem(key.key(), ItemBuildContext.empty());
+            net.momirealms.craftengine.core.item.Item built = net.momirealms.craftengine.core.item.Item.byId(key.key(), ItemBuildContext.empty());
             if (built == null) throw new IllegalArgumentException("Missing ingredient " + key);
-            built = CraftEngineCompat.applyPredicateLooks(ingredient, built);
+            built = ingredient.applyPredicateLooks(built);
             ItemStack stack = ItemStackUtils.getBukkitStack(built);
             if (stack == null || stack.getType().isAir()) {
                 throw new IllegalArgumentException("Empty ingredient " + key);
@@ -197,5 +195,5 @@ public final class RecipeSnapshotBuilder {
     }
 
     private static JsonArray stackArray(ItemStack stack) { JsonArray a = new JsonArray(); a.add(encode(stack)); return a; }
-    private static String encode(ItemStack stack) { return Base64.getEncoder().encodeToString(stack.serializeAsBytes()); }
+    private static String encode(ItemStack stack) { return Base64.getEncoder().encodeToString(cc.cebridge.client.CatalogStackCodec.encode(stack)); }
 }

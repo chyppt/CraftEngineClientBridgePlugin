@@ -13,11 +13,11 @@ final class PlayerStackExport {
     static void convert(JsonObject root,Player player) {
         var cache=new HashMap<String,Converted>();var user=BukkitAdaptor.adapt(player);
         java.util.function.Function<String,Converted> encode=encoded->cache.computeIfAbsent(encoded,key->{
-            ItemStack raw=ItemStack.deserializeBytes(Base64.getDecoder().decode(key));
+            ItemStack raw=net.momirealms.craftengine.bukkit.util.ItemStackUtils.fromBytes(Base64.getDecoder().decode(key));
             var wrapped=BukkitAdaptor.adapt(raw);
             String id=wrapped.customId().map(Object::toString).orElse(null);
             var converted=wrapped.toClientSide(user);
-            return new Converted(Base64.getEncoder().encodeToString(((ItemStack)converted.platformItem()).serializeAsBytes()),id);
+            return new Converted(Base64.getEncoder().encodeToString(cc.cebridge.client.CatalogStackCodec.encode((ItemStack) converted.platformItem())),id);
         });
         for(var entry:root.getAsJsonArray("items")) {
             var value=entry.getAsJsonObject();var converted=encode.apply(value.get("stack").getAsString());

@@ -29,13 +29,13 @@ class PapersDelightExportTest {
     public static final class Items {
         public static ItemStack create(String id,int count) {
             if(id.equals("test:missing")) return null;
-            var stack=mock(ItemStack.class);when(stack.getAmount()).thenReturn(count);when(stack.getType()).thenReturn(org.bukkit.Material.STONE);
+            var stack=mock(ItemStack.class);when(stack.getAmount()).thenReturn(count); when(stack.serializeAsBytes()).thenReturn((id+"/"+count).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             when(stack.serializeAsBytes()).thenReturn((id+"/"+count).getBytes(java.nio.charset.StandardCharsets.UTF_8));return stack;
         }
     }
     private PapersDelightExport exporter(Resolver resolver) throws Exception {
         return new PapersDelightExport(getClass().getClassLoader(),Items.class.getMethod("create",String.class,int.class),resolver,
-            List.of(Items.create("test:knife",1),Items.create("test:vegetable",1)));
+            List.of(Items.create("test:knife",1),Items.create("test:vegetable",1)), ItemStack::serializeAsBytes, stack -> stack != null && stack.getAmount() > 0);
     }
     @Test void cuttingRetainsAllOutputsChanceToolAndStableIds() throws Exception {
         var resolver=new Resolver();var exporter=exporter(resolver);

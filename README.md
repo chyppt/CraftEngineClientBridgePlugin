@@ -48,9 +48,9 @@ Paper’s Delight 免费版与付费版的适配取决于其具体 API / 二进�
 
 | 组件 | 要求 |
 | --- | --- |
-| 服务端 | Paper / Folia 1.20+；LeavesX 为可选增强，CE 本身也须支持对应版本 |
-| Java | 插件字节码为 Java 17；运行 Java 版本以服务端和 CE 的要求为准 |
-| CraftEngine | 必需；最低编译基线 26.7（官方 Maven 对 26.7.0 的版本名） |
+| 服务端 | Paper / Folia 1.21–26.x；LeavesX 为可选增强，CE 本身也须支持对应版本 |
+| Java | 插件字节码为 Java 21；运行 Java 版本以服务端和 CE 的要求为准 |
+| CraftEngine | 必需；当前默认编译基线 26.9.1；需使用更低版本时通过 `-PcraftEngineVersion=` 指定并完成该版本构建验证 |
 | 客户端桥接模组 | 完整功能需要安装与 Minecraft、加载器和协议匹配的版本 |
 | Jade / WTHIT | 按需安装，用于方块信息展示 |
 | JEI / REI | 按需安装，用于物品与配方浏览 |
@@ -133,7 +133,7 @@ jade-display-items:
 
 ## 构建
 
-构建工具链需要 JDK 25，默认针对 Paper 1.20 / CE 26.7 编译并生成 Java 17 字节码。Windows PowerShell：
+构建工具链需要 JDK 25，默认针对 Paper 26.1.2 / CE 26.9.1 编译并生成 Java 21 字节码。Windows PowerShell：
 
 ```powershell
 .\gradlew.bat clean build --no-daemon

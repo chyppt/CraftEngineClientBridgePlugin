@@ -15,21 +15,25 @@ final class PapersDelightExport {
     private final Method createItem;
     private final Object resolver;
     private final Map<String,List<String>> choices = new HashMap<>();
+    private final java.util.function.Function<ItemStack, byte[]> encoder;
+    private final java.util.function.Predicate<ItemStack> validItem;
     private final List<ItemStack> candidates = new ArrayList<>();
 
     private PapersDelightExport(ClassLoader loader, JsonObject root) throws ReflectiveOperationException {
         this.loader = loader;
+        this.encoder = CatalogStackCodec::encode;
+        this.validItem = stack -> stack != null && stack.getAmount() > 0 && !stack.getType().isAir();
         createItem = type("ce.CraftEngineUtil").getMethod("createItem", String.class, int.class);
         resolver = resolver(loader);
         // 复用 CE 已构建的目录；每种标签只解析一次，使用 PD 自己的匹配语义。
         for (var entry : root.getAsJsonArray("items"))
-            candidates.add(ItemStack.deserializeBytes(Base64.getDecoder().decode(entry.getAsJsonObject().get("stack").getAsString())));
+            candidates.add(net.momirealms.craftengine.bukkit.util.ItemStackUtils.fromBytes(Base64.getDecoder().decode(entry.getAsJsonObject().get("stack").getAsString())));
         for (Material material : Material.values()) if (material.isItem() && !material.isAir()) candidates.add(new ItemStack(material));
     }
 
     // 用于脱离 Bukkit 世界验证 PD 结构转换，生产入口仍从已启用的插件读取。
-    PapersDelightExport(ClassLoader loader, Method createItem, Object resolver, List<ItemStack> candidates) {
-        this.loader=loader;this.createItem=createItem;this.resolver=resolver;this.candidates.addAll(candidates);
+    PapersDelightExport(ClassLoader loader, Method createItem, Object resolver, List<ItemStack> candidates, java.util.function.Function<ItemStack, byte[]> encoder, java.util.function.Predicate<ItemStack> validItem) {
+        this.loader=loader;this.createItem=createItem;this.resolver=resolver;this.encoder=encoder;this.validItem=validItem;this.candidates.addAll(candidates);
     }
 
     static void append(CraftEngineBridgePlugin plugin, JsonObject root) {
@@ -138,7 +142,7 @@ final class PapersDelightExport {
         for (String value : encoded) {
             if (count == 1) array.add(value);
             else {
-                ItemStack stack = ItemStack.deserializeBytes(Base64.getDecoder().decode(value));
+                ItemStack stack = net.momirealms.craftengine.bukkit.util.ItemStackUtils.fromBytes(Base64.getDecoder().decode(value));
                 stack.setAmount(count); array.add(encode(stack));
             }
         }
@@ -148,8 +152,7 @@ final class PapersDelightExport {
 
     private String stack(String id, int count) throws ReflectiveOperationException {
         var stack = (ItemStack) createItem.invoke(null,id,count);
-        if (stack == null || stack.getAmount() <= 0 || stack.getType() == org.bukkit.Material.AIR)
-            throw new IllegalArgumentException("Missing PD item: " + id);
+        if (!validItem.test(stack)) throw new IllegalArgumentException("Missing PD item: " + id);
         return encode(stack);
     }
     /** 两个已核对的 PD 布局；不扫描 JAR，也不依赖混淆后易变化的管理器字段名。 */
@@ -211,7 +214,7 @@ final class PapersDelightExport {
         if (count < 1 || count > 99) throw new IllegalArgumentException("Invalid PD ingredient count: " + count);
         return count;
     }
-    private static String encode(ItemStack stack) { return Base64.getEncoder().encodeToString(stack.serializeAsBytes()); }
+    private String encode(ItemStack stack) { return Base64.getEncoder().encodeToString(encoder.apply(stack)); }
     private Class<?> type(String suffix) throws ClassNotFoundException { return Class.forName("dev.tako.papersdelight." + suffix,true,loader); }
     private static Object call(Object object, String name) throws ReflectiveOperationException { return object.getClass().getMethod(name).invoke(object); }
     private static Object publicField(Object object, String name) throws ReflectiveOperationException { return object.getClass().getField(name).get(object); }

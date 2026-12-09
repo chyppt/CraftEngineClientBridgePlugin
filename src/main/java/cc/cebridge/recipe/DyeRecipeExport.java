@@ -1,7 +1,5 @@
 package cc.cebridge.recipe;
 
-import cc.cebridge.compat.CraftEngineCompat;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
@@ -64,9 +62,9 @@ final class DyeRecipeExport {
     private static List<Choice> choices(Ingredient ingredient, Function<Item, String> encoder) {
         List<Choice> choices = new ArrayList<>();
         for (var key : ingredient.items()) {
-            Item item = CraftEngineCompat.buildItem(key.key(), ItemBuildContext.empty());
+            Item item = Item.byId(key.key(), ItemBuildContext.empty());
             if (item == null || item.isEmpty()) throw new IllegalArgumentException("Missing dye ingredient " + key);
-            item = CraftEngineCompat.applyPredicateLooks(ingredient, item).count(ingredient.count());
+            item = ingredient.applyPredicateLooks(item).count(ingredient.count());
             choices.add(new Choice(key.toString(), item, encoder.apply(item)));
         }
         return choices;
@@ -81,7 +79,7 @@ final class DyeRecipeExport {
         if (item == null || item.isEmpty()) throw new IllegalArgumentException("Empty dye result/ingredient");
         ItemStack stack = ItemStackUtils.getBukkitStack(item);
         if (stack == null || stack.getType().isAir()) throw new IllegalArgumentException("Empty dye stack");
-        return Base64.getEncoder().encodeToString(stack.serializeAsBytes());
+        return Base64.getEncoder().encodeToString(cc.cebridge.client.CatalogStackCodec.encode(stack));
     }
 
     private static String variantId(String recipe, String target, String dye) {

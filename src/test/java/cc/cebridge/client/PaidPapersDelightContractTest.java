@@ -42,7 +42,7 @@ class PaidPapersDelightContractTest {
             assertThrows(ClassNotFoundException.class, () -> loader.loadClass("dev.tako.papersdelight.recipe.DefaultItemMatcherResolver"),
                 "Reproduces the exact server error from 2.0.12");
             var resolver = PapersDelightExport.resolver(loader);
-            var exporter = new PapersDelightExport(loader,PapersDelightExportTest.Items.class.getMethod("create",String.class,int.class),resolver,List.of());
+            var exporter = new PapersDelightExport(loader,PapersDelightExportTest.Items.class.getMethod("create",String.class,int.class),resolver,List.of(), org.bukkit.inventory.ItemStack::serializeAsBytes, stack -> stack != null && stack.getAmount() > 0);
             var ingredient = loader.loadClass("dev.tako.papersdelight.recipe.IngredientDef");
             var ingredients = new java.util.ArrayList<Object>();
             var constructor = ingredient.getConstructor(org.bukkit.Material.class,String.class,String.class,List.class);
